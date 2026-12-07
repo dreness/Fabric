@@ -8,7 +8,7 @@ import Satin
 struct ContourReadbackTests {
     private final class ContourConsumer: Node {
         override class var name: String { "Contour Consumer" }
-        override class var nodeType: Node.NodeType { .Utility }
+        override class var nodeType: Node.NodeType { .GraphUtility }
         override class var nodeExecutionMode: Node.ExecutionMode { .Consumer }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Consumes contour results for tests" }
@@ -33,7 +33,7 @@ struct ContourReadbackTests {
 
     private final class IteratedMask: Node {
         override class var name: String { "Iterated Mask" }
-        override class var nodeType: Node.NodeType { .Utility }
+        override class var nodeType: Node.NodeType { .GraphUtility }
         override class var nodeExecutionMode: Node.ExecutionMode { .Provider }
         override class var nodeTimeMode: Node.TimeMode { .None }
         override class var nodeDescription: String { "Supplies a distinct mask for each iteration" }
