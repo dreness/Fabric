@@ -52,7 +52,7 @@ struct ReviewGPUStreamsTests
                                                      policy: Node.ExecutionPolicy? = nil) -> () -> ContiguousArray<Element>?
     {
         let readback = StreamToArrayNode(context: harness.context, strategy: type)
-        if let policy { readback.executionPolicy = policy }
+        readback.executionPolicy = policy ?? .synchronous
         let probe = Probe(context: harness.context)
         graph.addNode(readback)
         graph.addNode(probe)
@@ -262,6 +262,7 @@ struct ReviewGPUStreamsTests
         let graph = Graph(context: harness.context)
         let upload = ArrayToStreamNode(context: harness.context, strategy: PortType.Float)
         let toArray = StreamToArrayNode(context: harness.context, strategy: PortType.Float)
+        toArray.executionPolicy = .synchronous
         toArray.executionPolicy = Node.ExecutionPolicy.synchronous
         let probe = Probe(context: harness.context)
         for node in [upload, toArray, probe] as [Node] { graph.addNode(node) }
@@ -309,6 +310,7 @@ struct ReviewGPUStreamsTests
         let graph = Graph(context: harness.context)
         let upload = ArrayToStreamNode(context: harness.context, strategy: PortType.Float)
         let toArray = StreamToArrayNode(context: harness.context, strategy: PortType.Float)
+        toArray.executionPolicy = .synchronous
         toArray.executionPolicy = Node.ExecutionPolicy.synchronous
         let probe = Probe(context: harness.context)
         graph.addNode(upload)
