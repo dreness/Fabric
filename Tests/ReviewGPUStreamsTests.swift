@@ -550,7 +550,7 @@ struct ReviewGPUStreamsTests
         let input = try Satin.Points(attributes: [
             (.position, try PublishedAttribute.publishing(positions, scalar: .float32, components: 3, allocator: allocator)),
             (.normal, try PublishedAttribute.publishing(normals, scalar: .float32, components: 3, allocator: allocator)),
-        ], bounds: .of(positions))
+        ], bounds: Bounds(containing: positions))
 
         let node = TransformPointsNode(context: harness.context)
         node.inputPoints.value = input
@@ -701,7 +701,7 @@ struct ReviewGPUStreamsTests
         let halves = try #require(harness.context.device.makeBuffer(length: 64, options: .storageModeShared))
         memset(halves.contents(), 0, 64)
         let float16Position = PublishedAttribute(adopting: halves, layout: AttributeLayout(scalar: .float16, components: 3, byteOffset: 0, byteStride: 8), count: 4)
-        line.inputPoints.value = Satin.Points(position: float16Position, bounds: .unknown)
+        line.inputPoints.value = Satin.Points(position: float16Position, bounds: nil)
         let thrown = try execute()
         let after = line.outputGeometry.value
         let stale = thrown != "none" && after != nil && line.deriveStatuses().isEmpty
