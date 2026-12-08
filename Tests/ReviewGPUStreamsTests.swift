@@ -806,6 +806,21 @@ struct ReviewGPUStreamsTests
              "downstream inlet valueDidChange per frame, Count 0: \(zero.changes) (points published \(zero.hasPoints), statuses \(zero.statuses), errors \(zero.errors)); Count 16 control: \(some.changes) (points published \(some.hasPoints), errors \(some.errors))")
     }
 
+    // MARK: 13 INT-FIELD-LOAD-CLAMP
+
+    @Test func intFieldValueAboveRangeAfterLoad() throws
+    {
+        guard let harness = GraphExecutionTestHarness(renderWidth: 16, renderHeight: 16) else { return emit("INT-FIELD-LOAD-CLAMP", "BLOCKED", "no Metal device") }
+        let node = RepeatValueNode<Float>(context: harness.context)
+        node.inputCount.value = 5000
+        let saved = node.inputCount.value
+        let decoder = JSONDecoder()
+        decoder.context = DecoderContext(documentContext: harness.context)
+        let loaded = try decoder.decode(RepeatValueNode<Float>.self, from: try JSONEncoder().encode(node))
+        emit("INT-FIELD-LOAD-CLAMP", loaded.inputCount.value == saved ? "NOT_REPRODUCED" : "REPRODUCED",
+             "Repeat Value Count (declared 0...1024, .inputfield): set 5000, saved \(String(describing: saved)), after save and load \(String(describing: loaded.inputCount.value))")
+    }
+
     // MARK: 12 DISTMATRIX-CAPACITY
 
     @Test func distanceMatrixCapacity() throws
