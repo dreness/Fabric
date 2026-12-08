@@ -821,6 +821,34 @@ struct ReviewGPUStreamsTests
              "Repeat Value Count (declared 0...1024, .inputfield): set 5000, saved \(String(describing: saved)), after save and load \(String(describing: loaded.inputCount.value))")
     }
 
+    // MARK: 14 UNREGISTERED-NODES
+
+    /// Node classes main registers that this branch leaves out of the registry: a document holding one loses it on open.
+    @Test func unregisteredNodesAreDroppedOnLoad() throws
+    {
+        guard let harness = GraphExecutionTestHarness(renderWidth: 16, renderHeight: 16) else { return emit("UNREGISTERED-NODES", "BLOCKED", "no Metal device") }
+        let candidates: [Node] = [
+            LinePointsNode(context: harness.context),
+            RingPointsNode(context: harness.context),
+            GridPointsNode(context: harness.context),
+            PolyLineSimplifyNode(context: harness.context),
+            PixelArrayToGeometryNode(context: harness.context),
+            GeometryToTransformArrayNode(context: harness.context),
+        ]
+        // Encoding needs a registry entry too, so each class is tried alone.
+        // The load side is covered by FabricSampleTests on Genuary 12.
+        var unregistered: [String] = []
+        for node in candidates
+        {
+            let graph = Graph(context: harness.context)
+            graph.addNode(node)
+            do { _ = try JSONEncoder().encode(graph) }
+            catch { unregistered.append(String(describing: type(of: node))) }
+        }
+        emit("UNREGISTERED-NODES", unregistered.isEmpty ? "NOT_REPRODUCED" : "REPRODUCED",
+             "\(unregistered.count) of \(candidates.count) classes have no registry entry (cannot be saved, dropped on load): \(unregistered)")
+    }
+
     // MARK: 12 DISTMATRIX-CAPACITY
 
     @Test func distanceMatrixCapacity() throws
@@ -830,12 +858,12 @@ struct ReviewGPUStreamsTests
         let matrix = StreamDistanceMatrixNode(context: harness.context, strategy: PortType.Float)
         graph.addNode(matrix)
         let capacity = 1000
-        let arguments = try #require(harness.context.device.makeBuffer(length: PointsDrawArguments.recordLength, options: .storageModeShared))
-        memset(arguments.contents(), 0, PointsDrawArguments.recordLength)
+        let arguments = try #require(harness.context.device.makeBuffer(length: DrawArguments.recordLength, options: .storageModeShared))
+        memset(arguments.contents(), 0, DrawArguments.recordLength)
         arguments.contents().storeBytes(of: UInt32(3), as: UInt32.self)
         let values = try Float.publishStream(ContiguousArray((0 ..< capacity).map(Float.init)), allocator: harness.context.gpuAllocator).attribute
         try streamPort(matrix, "inputStream", Float.self).value =
-            try GPUStream(attribute: values, count: .gpu(try PointsDrawArguments(buffer: arguments, offset: 0), capacity: capacity))
+            try GPUStream(attribute: values, count: .gpu(try DrawArguments(buffer: arguments, offset: 0), capacity: capacity))
         let distances = readback(matrix.outputDistances, as: Float.self, type: .Float, in: graph, harness)
         let errors = try run(graph, harness)
         guard let output = matrix.outputDistances.value else
